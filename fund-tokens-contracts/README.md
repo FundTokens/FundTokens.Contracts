@@ -17,7 +17,10 @@ inputs and outputs.
 npm install @fundtokens/builders
 ```
 
-ESM only, with TypeScript declarations included. Node 18+ or any modern bundler.
+ESM only, with TypeScript declarations included. Node 22+ or any modern bundler.
+
+The package depends on a prerelease of `@bitauth/libauth` (3.1.0-next), because CashScript
+0.14 requires that release line.
 
 ## Entry points
 
@@ -226,30 +229,6 @@ each version's `id` (`'v1'`). The contract version is independent of the npm pac
 version, so **instances should record the contract version id (`v1`) as their registry
 `version`.**
 
-## Migrating from 0.1.x
-
-| 0.1.x | 0.2 |
-| --- | --- |
-| `import { FundTokenTransactionBuilder } from '@fundtokens/builders'` | `FixedBasket.v1.FundTokenTransactionBuilder`, or import from `@fundtokens/builders/fixed-basket/v1` |
-| `getFundHex`, `decodeFund`, `encodeFee`, … at the root | Same names under `FixedBasket.v1` |
-| `addInflow({ amount })` / `addOutflow({ amount })` | `addInflow({ units })` / `addOutflow({ units })`; same meaning |
-| `system: { ...system, fee: system.fees.execute }` | `system`; the execute fee is always used |
-| `addBroadcast` resolved to `undefined` | Resolves to the builder, for chaining |
-| `registry.getCurrent(type)` returned parameters | `registry.getCurrentInstance(type)` returns the instance; parse `instance.parameters` with its version |
-| `registry.getInstance({ id, hash })` | `registry.getInstance(id)`; the registry no longer keys instances by hash |
-| `SystemTransactionBuilder` | Removed; system maintenance is not part of this library |
-| `lib/art/*.json` | `@fundtokens/builders/fixed-basket/v1/artifacts/*.json`, or typed via `FixedBasket.v1.artifacts.fundManager` etc. |
-| Plain `Error`s | `FundTokensError` with a `code` |
-| Logged to `console` by default | Silent by default; pass `logger: console` |
-
-Behaviour changes worth knowing:
-
-- `getBestFee` now really picks the cheapest fee. Before, its sort was broken and it took whichever fee UTXO came first.
-- NFT outputs now carry the exact dust their size requires. Commitment outputs were previously overfunded, e.g. 1461 instead of 1065 satoshis for a 128-byte commitment.
-- Redemption selects custody UTXOs largest-first and throws `INSUFFICIENT_FUNDS` when they can't cover the request, rather than building a transaction the contracts reject.
-- Minting throws `INVALID_ARGUMENT` when the BCH it would lock is below the dust minimum, and says how many units are needed.
-- Voluntary or malformed fee threads are skipped instead of making fee selection fail.
-
 ## Development
 
 ```
@@ -277,7 +256,7 @@ with Node) runs that version whenever you type `yarn`; run `corepack enable` onc
 
 | Script | Does |
 | --- | --- |
-| `yarn build:contracts` | Compiles every version's `.cash` into JSON and typed artifacts plus an index. Committed JSON is kept when its bytecode is unchanged |
+| `yarn build:contracts` | Compiles every version's `.cash` into JSON and typed artifacts plus an index. Committed JSON is kept when nothing but its timestamp would change |
 | `yarn check:contracts` | Fails if any committed artifact doesn't match its source |
 | `yarn bcmr:template` / `yarn check:bcmr` | Regenerate / check the BCMR registry template in `docs/` |
 | `yarn typecheck` | Type-checks tests, scripts and metrics, then the library under stricter settings |
@@ -307,27 +286,31 @@ added to `ResolvedInstance` in `src/fund-types/FundTypeResolver.ts`, and in the
 ## Publishing
 
 The package ships `dist/` (compiled library and declarations, with the contract
-artifacts as JSON and typed modules), plus this README, `LICENSE` and
-`package.json`. It does not ship tests, contract sources, scripts or metrics.
+artifacts as JSON and typed modules), plus this README, `LICENSE`, `LICENSE-MIT`,
+`LICENSE-BUSL` and `package.json`. It does not ship tests, contract sources, scripts or metrics, or the
+draft artifacts of the planned BCH/USD Target Blend (excluded by `files` in
+`package.json`; remove that entry when the version is supported).
 
 1. From `fund-tokens-contracts/`, install and verify:
    ```bash
    yarn install --immutable
    yarn verify
    ```
-2. Bump `version` in `package.json` (release candidates look like `0.2.0-rc2`) and commit.
+2. Set `version` in `package.json` (e.g. `1.0.0-rc1`) and commit.
 3. Check exactly what will ship. `npm pack` runs the build first (`prepack`):
    ```bash
    npm pack --dry-run
    ```
-4. Publish. `prepublishOnly` re-checks artifacts, types and tests. npm 11 requires
-   `--tag` for prerelease versions; earlier RCs were published as `latest`:
+4. Publish. `prepublishOnly` re-checks artifacts, types and tests. A prerelease needs an
+   explicit `--tag`: use `latest` while there is no stable release, so that it is the default
+   install, and `next` once there is one:
    ```bash
-   npm publish --access public --tag latest   # a release candidate, as before
-   npm publish --access public --tag next     # or: an RC that shouldn't become the default install
-   npm publish --access public                # a final release (no -rc suffix)
+   npm publish --access public --tag latest   # a prerelease, with no stable release yet
+   npm publish --access public --tag next     # a prerelease after a stable release
+   npm publish --access public                # a stable release: becomes the default install
    ```
-5. Tag the commit, e.g. `git tag builders-v0.2.0-rc2 && git push origin builders-v0.2.0-rc2`.
+5. Tag the published commit with its version, e.g. `git tag v1.0.0-rc1 && git push origin v1.0.0-rc1`,
+   and create the GitHub release from that tag, marked as a pre-release for a prerelease.
 
 ## Security model
 
@@ -338,4 +321,9 @@ artifacts as JSON and typed modules), plus this README, `LICENSE` and
 
 ## License
 
-Copyright (c) 2026 FoldingCash LLC, doing business as Fun(d)Tokens. All rights reserved.
+Copyright (c) 2026 FoldingCash LLC, doing business as Fun(d)Tokens. Licensed in two parts;
+[LICENSE](LICENSE) says which files are in each:
+
+- **Contract artifacts** (`dist/fund-types/*/*/artifacts/`): [Business Source License 1.1](LICENSE-BUSL). Production use on
+  Bitcoin Cash mainnet is allowed with the registry's Official Instances; each version converts to MIT on its Change Date.
+- **Everything else** in the package: [MIT](LICENSE-MIT).

@@ -48,7 +48,12 @@ yarn verify            # artifacts current, type-check, all tests, build
 
 ## License
 
-Copyright (c) 2026 FoldingCash LLC. All rights reserved.
+Copyright (c) 2026 FoldingCash LLC. Licensed in two parts; [LICENSE](LICENSE) says which files are in each:
+
+- **Contracts** (`.cash` sources and compiled artifacts): [Business Source License 1.1](LICENSE-BUSL). Anyone may read, copy,
+  modify and test them, and use them in production on Bitcoin Cash mainnet with the registry's Official Instances.
+  Each version converts to MIT on its Change Date.
+- **Everything else** (builders, registry client, tests, docs): [MIT](LICENSE-MIT).
 
 ## See also
 

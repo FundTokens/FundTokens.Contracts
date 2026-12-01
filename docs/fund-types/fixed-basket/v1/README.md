@@ -39,7 +39,8 @@ Each fund gets its own contracts, whose addresses are derived from the fund defi
 | FeeMinter | [fee_minter.cash](../../../../fund-tokens-contracts/src/fund-types/fixed-basket/v1/contracts/fee_minter.cash) | Issues fee tokens (alternative fee prices or payment tokens) |
 
 Maintenance actions need an authorization token with the right permission; see
-[system tokens](TOKENS.md#authorization).
+[system tokens](TOKENS.md#authorization). `@fundtokens/builders` has no builders for
+maintenance transactions; it only [derives these contracts](BUILDERS.md#contracts-and-artifacts).
 
 ## Operations
 
