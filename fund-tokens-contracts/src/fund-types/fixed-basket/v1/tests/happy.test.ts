@@ -355,4 +355,4 @@ describe('happy path', () => {
         const response = await transaction.send();
         console.log('close fee threads tx size', response.hex.length / 2);
     });
-});
+});
