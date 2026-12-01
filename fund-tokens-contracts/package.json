@@ -1,6 +1,6 @@
 {
   "name": "@fundtokens/builders",
-  "version": "1.0.0",
+  "version": "1.0.0-rc1",
   "description": "Transaction builders and registry client to create and interact with FundTokens.",
   "author": "Fun(d)Tokens",
   "license": "SEE LICENSE IN LICENSE",
