@@ -42,4 +42,4 @@ fund can use are all set per fund.
 
 | Version | Status | Docs |
 | --- | --- | --- |
-| v1 | in design: the builders and `createInstance` throw `NOT_IMPLEMENTED`; `FundTypeResolver.supports()` returns false | [Design](../../agents/bch-usd-target-blend/v1/DESIGN.md) |
+| v1 | in design: four draft contracts are written (not in the published package) and the rest are not; the builders and `createInstance` throw `NOT_IMPLEMENTED`; `FundTypeResolver.supports()` returns false | [Design](../../agents/bch-usd-target-blend/v1/DESIGN.md) |

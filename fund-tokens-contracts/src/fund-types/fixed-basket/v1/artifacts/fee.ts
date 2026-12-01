@@ -64,11 +64,11 @@ export default {
   },
   compiler: {
     name: 'cashc',
-    version: '0.14.0-next.7',
+    version: '0.14.0',
     options: {
       enforceFunctionParameterTypes: true,
       enforceLocktimeGuard: true,
     },
   },
-  updatedAt: '2026-10-18T04:06:14.781Z',
+  updatedAt: '2026-12-01T04:19:55.933Z',
 } as const;

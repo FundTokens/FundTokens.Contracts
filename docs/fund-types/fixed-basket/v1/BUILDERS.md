@@ -156,6 +156,12 @@ with `units × fund.amount` fund tokens and the fee's BCH, outputs receiving the
 and assets, and change. With validation on, it refuses a redemption that cannot fit in a
 standard transaction (`TRANSACTION_TOO_LARGE`) and names the most units that fit.
 
+**Satoshis on contract outputs.** The token and NFT outputs these two builders add to the
+fund's contracts, to PublicFund and to the PublicFundVault carry exactly the dust minimum
+for their size (`dustThreshold`), including the threads and the PublicFund minting NFT they
+return, and so does the identity output. The FundStartup and thread minting UTXOs return with
+the value they had. BCH custody outputs hold the backing amount or the custody change.
+
 **Errors**: `INVALID_TRANSACTION_STATE` (misaligned inputs/outputs), `INVALID_ARGUMENT`
 (bad `units`, amounts overflowing 2⁶³−1, BCH locked below dust with the minimum units
 named, too many assets), `MISSING_UTXO` (no thread: the fund isn't created; no fee thread for
