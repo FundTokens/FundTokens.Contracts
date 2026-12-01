@@ -286,8 +286,8 @@ added to `ResolvedInstance` in `src/fund-types/FundTypeResolver.ts`, and in the
 ## Publishing
 
 The package ships `dist/` (compiled library and declarations, with the contract
-artifacts as JSON and typed modules), plus this README, `LICENSE` and
-`package.json`. It does not ship tests, contract sources, scripts or metrics, or the
+artifacts as JSON and typed modules), plus this README, `LICENSE`, `LICENSE-MIT`,
+`LICENSE-BUSL` and `package.json`. It does not ship tests, contract sources, scripts or metrics, or the
 draft artifacts of the planned BCH/USD Target Blend (excluded by `files` in
 `package.json`; remove that entry when the version is supported).
 
@@ -321,4 +321,9 @@ draft artifacts of the planned BCH/USD Target Blend (excluded by `files` in
 
 ## License
 
-Copyright (c) 2026 FoldingCash LLC, doing business as Fun(d)Tokens. All rights reserved.
+Copyright (c) 2026 FoldingCash LLC, doing business as Fun(d)Tokens. Licensed in two parts;
+[LICENSE](LICENSE) says which files are in each:
+
+- **Contract artifacts** (`dist/fund-types/*/*/artifacts/`): [Business Source License 1.1](LICENSE-BUSL). Production use on
+  Bitcoin Cash mainnet is allowed with the registry's Official Instances; each version converts to MIT on its Change Date.
+- **Everything else** in the package: [MIT](LICENSE-MIT).

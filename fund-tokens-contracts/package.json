@@ -3,7 +3,7 @@
   "version": "1.0.0-rc1",
   "description": "Transaction builders and registry client to create and interact with FundTokens.",
   "author": "Fun(d)Tokens",
-  "license": "SEE LICENSE IN LICENSE",
+  "license": "MIT AND BUSL-1.1",
   "keywords": [
     "BitcoinCash",
     "Bitcoin Cash",
@@ -52,7 +52,9 @@
     "!dist/**/tests",
     "!dist/fund-types/bch-usd-target-blend/v1/artifacts",
     "README.md",
-    "LICENSE"
+    "LICENSE",
+    "LICENSE-MIT",
+    "LICENSE-BUSL"
   ],
   "scripts": {
     "build": "yarn clean && tsc -p tsconfig.build.json && tsx scripts/copy-artifacts.ts",
