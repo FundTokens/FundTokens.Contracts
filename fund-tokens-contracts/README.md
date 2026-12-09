@@ -296,7 +296,7 @@ draft artifacts of the planned BCH/USD Target Blend (excluded by `files` in
    yarn install --immutable
    yarn verify
    ```
-2. Set `version` in `package.json` (e.g. `1.0.0-rc1`) and commit.
+2. Set `version` in `package.json` (e.g. `1.0.1`, or `1.1.0-rc1` for a prerelease) and commit.
 3. Check exactly what will ship. `npm pack` runs the build first (`prepack`):
    ```bash
    npm pack --dry-run
@@ -309,7 +309,7 @@ draft artifacts of the planned BCH/USD Target Blend (excluded by `files` in
    npm publish --access public --tag next     # a prerelease after a stable release
    npm publish --access public                # a stable release: becomes the default install
    ```
-5. Tag the published commit with its version, e.g. `git tag v1.0.0-rc1 && git push origin v1.0.0-rc1`,
+5. Tag the published commit with its version, e.g. `git tag v1.0.1 && git push origin v1.0.1`,
    and create the GitHub release from that tag, marked as a pre-release for a prerelease.
 
 ## Security model
