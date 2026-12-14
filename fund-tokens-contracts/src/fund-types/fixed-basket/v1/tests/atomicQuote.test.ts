@@ -19,3 +19,24 @@ it('uses both protocols only when the sampled split beats single pools', () => {
     expect(compare(pools, category, 1n)?.purchases).toHaveLength(1);
     expect(compare(pools, category, 20000n)).toBeUndefined();
 });
+
+function fixture(amount: bigint, satoshis = 100000n) {
+    const terms: Terms = { owner: generateWallet().pubKeyHashHex, protocol: 'guanaco', version: 'v1', feeLevel: 0 };
+    return { ...terms, utxo: randomUtxo({ lockingBytecode: poolLock(terms), satoshis,
+        token: { category: randomCategory(), amount } }) };
+}
+
+it('finds the only possible split between percentage samples', () => {
+    const a = fixture(4n), b = fixture(998n);
+    const category = b.utxo.token.category = a.utxo.token.category;
+    expect(compare([a, b], category, 1000n)?.purchases.map(p => p.units)).toEqual([3n, 997n]);
+});
+
+it('continues past an unaffordable pool without ignoring invalid locks', () => {
+    const a = fixture(101n, 100000000000000n), b = fixture(200n);
+    const category = b.utxo.token.category = a.utxo.token.category;
+    expect(compare([a, b], category, 100n)?.purchases[0].pool).toBe(b);
+    expect(() => compare([b, b], category, 100n)).toThrow('Duplicate pool');
+    a.utxo.lockingBytecode = b.utxo.lockingBytecode;
+    expect(() => compare([a, b], category, 100n)).toThrow('Invalid pool');
+});

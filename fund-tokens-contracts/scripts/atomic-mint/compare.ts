@@ -1,17 +1,37 @@
-import { quote, type Pool, type Purchase } from './pools.js';
+import { quote, Unfillable, validatePool, type Pool, type Purchase } from './pools.js';
 
 // Reference comparison only. Sample proportional splits alongside every single pool.
 // The host should compare final serialized costs including change and wallet inputs.
 export function compare(pools: Pool[], category: string, demand: bigint) {
-    if (demand <= 0n) throw Error('Expected positive amount');
+    if (typeof demand !== 'bigint' || demand <= 0n) throw Error('Expected positive amount');
     const candidates = pools.filter(p => p.utxo.token?.category === category && p.utxo.token.amount > 1n);
+    const seen = new Set<string>();
+    for (const pool of candidates) {
+        validatePool(pool);
+        const key = pool.utxo.txid + ':' + pool.utxo.vout;
+        if (seen.has(key)) throw Error('Duplicate pool');
+        seen.add(key);
+    }
     let best: { purchases: Purchase[]; estimatedSats: bigint } | undefined;
+    const cache = new Map<Pool, Map<bigint, bigint>>();
     function consider(purchases: Purchase[]) {
         let estimatedSats = 0n;
         for (const p of purchases) {
             if (p.units <= 0n || p.units >= p.pool.utxo.token!.amount) return;
-            // Approximate additional input, pool output and (for Guanaco) treasury at 1 sat/B.
-            estimatedSats += quote(p).cost + (p.pool.protocol === 'guanaco' ? 280n : 190n);
+            try {
+                const amounts = cache.get(p.pool) ?? new Map<bigint, bigint>();
+                let sats = amounts.get(p.units);
+                if (sats === undefined) {
+                    const { cost, bytes } = quote(p);
+                    sats = cost + BigInt(bytes);
+                    amounts.set(p.units, sats);
+                    cache.set(p.pool, amounts);
+                }
+                estimatedSats += sats;
+            } catch (error) {
+                if (error instanceof Unfillable) return;
+                throw error;
+            }
         }
         if (!best || estimatedSats < best.estimatedSats) best = { purchases, estimatedSats };
     }
@@ -20,8 +40,13 @@ export function compare(pools: Pool[], category: string, demand: bigint) {
         .sort((a, b) => Number(b.utxo.satoshis - a.utxo.satoshis)).slice(0, 6);
     const shortlist = [...largest('guanaco'), ...largest('cauldron')];
     for (const [index, g] of shortlist.entries()) for (const c of shortlist.slice(index + 1)) {
-        for (let i = 1n; i < 100n; i++) {
-            const units = demand * i / 100n;
+        // The only feasible split may lie between percentage samples.
+        const low = demand >= c.utxo.token!.amount ? demand - c.utxo.token!.amount + 1n : 1n;
+        const high = demand < g.utxo.token!.amount ? demand - 1n : g.utxo.token!.amount - 1n;
+        if (low > high) continue;
+        const samples = new Set([low, high]);
+        for (let i = 1n; i < 100n; i++) samples.add(low + (high - low) * i / 100n);
+        for (const units of samples) {
             consider([{ pool: g, units }, { pool: c, units: demand - units }]);
         }
     }
