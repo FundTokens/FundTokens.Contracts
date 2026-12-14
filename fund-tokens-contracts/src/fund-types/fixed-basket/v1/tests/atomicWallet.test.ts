@@ -12,11 +12,11 @@ it('verifies the signed bytes and rejects changes to the approved outputs', asyn
     expect(plan.split.cauldron).toBeGreaterThan(0n);
     const signed = await demo.sign(plan);
     expect(await plan.verifySigned(signed)).toBe(true);
+    await expect(requestVerifiedSignature(plan, async () => { throw Error('Cancelled'); })).rejects.toThrow('Cancelled');
     expect(await requestVerifiedSignature(plan, async request => {
         expect(request.broadcast).toBe(false);
         return { signedTransaction: signed };
     })).toBe(signed);
-    await expect(requestVerifiedSignature(plan, async () => { throw Error('Cancelled'); })).rejects.toThrow('Cancelled');
     await expect(plan.verifySigned(signed.slice(0,-8) + '01000000')).rejects.toThrow(/differs/);
     const clock = vi.spyOn(Date, 'now').mockReturnValue(plan.expires);
     try { await expect(plan.signingRequest()).rejects.toThrow(/expired/); }
@@ -54,4 +54,49 @@ it('compares complete debit against both venues from one discovery per category'
         expect(best.debit).toBeLessThan(single.debit);
     }
     expect(await best.verifySigned(await demo.sign(best))).toBe(true);
+});
+
+it('does not start a second wallet prompt while the first is pending', async () => {
+    const plan = await prepareMint(demo.request);
+    const signedTransaction = await demo.sign(plan);
+    const sign = vi.fn(async () => ({ signedTransaction }));
+    const results = await Promise.allSettled([requestVerifiedSignature(plan, sign), requestVerifiedSignature(plan, sign)]);
+    expect(sign).toHaveBeenCalledTimes(1);
+    expect(results.map(r => r.status)).toEqual(['fulfilled', 'rejected']);
+});
+
+it('does not mix snapshots when discovery fails during comparison', async () => {
+    const loadPools = vi.fn(demo.request.loadPools!).mockRejectedValueOnce(Error('Stale index'));
+    await expect(compareMints({ ...demo.request, loadPools })).rejects.toThrow('Stale index');
+    expect(loadPools).toHaveBeenCalledTimes(1);
+});
+
+it('does not present a stale quote after switching networks', async () => {
+    const plan = await prepareMint(demo.request);
+    const previous = demo.provider.network;
+    try {
+        demo.provider.network = 'mainnet';
+        await expect(plan.signingRequest()).rejects.toThrow(/network/i);
+    } finally { demo.provider.network = previous; }
+});
+
+it('rejects a wallet response without a commitment to all outputs', async () => {
+    const plan = await prepareMint(demo.request);
+    const signed = await demo.sign(plan);
+    const { binToHex, hexToBin, decodeTransactionUnsafe, encodeTransaction } = await import('@bitauth/libauth');
+    const tx = decodeTransactionUnsafe(hexToBin(signed));
+    tx.inputs.at(-1)!.unlockingBytecode[65] = 0x42;
+    await expect(plan.verifySigned(binToHex(encodeTransaction(tx)))).rejects.toThrow('Unsupported wallet signature');
+});
+
+it('rejects a spent pool after approval and protects the preview from mutation', async () => {
+    const plan = await prepareMint(demo.request);
+    const signed = await demo.sign(plan);
+    const spent = plan.purchases[0].pool.utxo;
+    expect(() => { plan.purchases[0].units = 1n; }).toThrow();
+    const read = demo.provider.getUtxosForLockingBytecode.bind(demo.provider);
+    const spy = vi.spyOn(demo.provider, 'getUtxosForLockingBytecode').mockImplementation(async lock =>
+        (await read(lock)).filter(u => u.txid !== spent.txid || u.vout !== spent.vout));
+    try { await expect(plan.verifySigned(signed)).rejects.toThrow('Inputs changed'); }
+    finally { spy.mockRestore(); }
 });

@@ -37,7 +37,11 @@ const signedHex = await requestVerifiedSignature(plan, wc => wallet.signTransact
 
 The callback receives the CashScript WalletConnect object with broadcast disabled.
 Use the client's BCH serialization for bch_signTransaction. The callback must return
-signedTransaction as raw transaction hex. Verification compares all bytes except the
+signedTransaction as raw transaction hex. Wallet inputs require compressed P2PKH
+keys and Schnorr signatures committing to all outputs (0x41 or 0x61). A pending
+or successful request blocks a second prompt for the same plan. Discovery errors
+abort the comparison so a retry starts with new snapshots.
+Verification compares all bytes except the
 wallet unlocking scripts, runs the BCH 2026 VM and rechecks unspent inputs. The host
 retains its final review and broadcast controls. Discard the plan on errors, account
 or network changes, cancellation or expiry (60 seconds). Never submit an unchecked
