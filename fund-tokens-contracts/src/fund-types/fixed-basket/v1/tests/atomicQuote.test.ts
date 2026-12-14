@@ -40,3 +40,11 @@ it('continues past an unaffordable pool without ignoring invalid locks', () => {
     a.utxo.lockingBytecode = b.utxo.lockingBytecode;
     expect(() => compare([a, b], category, 100n)).toThrow('Invalid pool');
 });
+
+it('covers a deficit requiring three pools', () => {
+    const pools = [fixture(10n), fixture(10n), fixture(10n)];
+    const category = randomCategory();
+    for (const p of pools) p.utxo.token.category = category;
+    const plan = compare(pools, category, 27n);
+    expect(plan?.purchases.map(p => p.units)).toEqual([9n, 9n, 9n]);
+});

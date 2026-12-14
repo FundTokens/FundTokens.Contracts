@@ -14,6 +14,15 @@ it('checks a complete snapshot and rejects bad data before comparing prices', as
     try {
         fetchMock.mockResolvedValueOnce(Response.json(page));
         expect((await discover(category))[0].utxo.token?.amount).toBe(100n);
+        const first = { ...page, total: 2, snapshot: randomCategory() };
+        const second = { ...first, offset: 1, pools: [{ ...row, txid: randomCategory() }] };
+        fetchMock.mockResolvedValueOnce(Response.json(first)).mockResolvedValueOnce(new Response(null, { status: 409 }))
+            .mockResolvedValueOnce(Response.json(first)).mockResolvedValueOnce(Response.json(second));
+        expect(await discover(category)).toHaveLength(2);
+        expect(String(fetchMock.mock.calls.at(-1)?.[0])).toContain('offset=1&snapshot=' + first.snapshot);
+        fetchMock.mockResolvedValueOnce(Response.json(first))
+            .mockResolvedValueOnce(Response.json({ ...second, snapshot: randomCategory() }));
+        await expect(discover(category)).rejects.toThrow(/snapshot/);
         for (const bad of [
             { network: 'chipnet' }, { state: 'stale' }, { total: 2 }, { pools: [row, row], total: 2 },
             { pools: [{ ...row, tokenAmount: '9223372036854775808' }] },

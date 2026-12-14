@@ -1,6 +1,6 @@
 import { quote, Unfillable, validatePool, type Pool, type Purchase } from './pools.js';
 
-// Reference comparison only. Sample proportional splits alongside every single pool.
+// Compare single pools, pairs and capacity-weighted baskets. This is a bounded heuristic.
 // The host should compare final serialized costs including change and wallet inputs.
 export function compare(pools: Pool[], category: string, demand: bigint) {
     if (typeof demand !== 'bigint' || demand <= 0n) throw Error('Expected positive amount');
@@ -48,6 +48,31 @@ export function compare(pools: Pool[], category: string, demand: bigint) {
         for (let i = 1n; i < 100n; i++) samples.add(low + (high - low) * i / 100n);
         for (const units of samples) {
             consider([{ pool: g, units }, { pool: c, units: demand - units }]);
+        }
+    }
+    // Include every venue in price order. Try progressively deeper baskets so
+    // a purchase can succeed even if no pair has enough token inventory.
+    const sorted = [...candidates].sort((a, b) => {
+        const delta = a.utxo.satoshis * b.utxo.token!.amount - b.utxo.satoshis * a.utxo.token!.amount;
+        return delta < 0n ? -1 : delta > 0n ? 1 : 0;
+    });
+    const deepest = [...sorted].sort((a,b) => Number(b.utxo.token!.amount - a.utxo.token!.amount));
+    for (const list of [sorted, deepest]) {
+        let capacity = 0n;
+        for (const [i, pool] of list.slice(0, 64).entries()) {
+            capacity += pool.utxo.token!.amount - 1n;
+            if (capacity < demand || i < 1) continue;
+            let left = demand;
+            let available = capacity;
+            const basket: Purchase[] = [];
+            for (const p of list.slice(0, i + 1)) {
+                const reserve = p.utxo.token!.amount - 1n;
+                const units = (left * reserve + available / 2n) / available;
+                if (units) basket.push({ pool: p, units });
+                left -= units;
+                available -= reserve;
+            }
+            if (!left) consider(basket);
         }
     }
     return best;
