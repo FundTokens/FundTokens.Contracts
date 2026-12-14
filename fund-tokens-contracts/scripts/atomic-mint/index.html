@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FundTokens · Local mint simulator</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f6fa;color:#172742;font:15px/1.45 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:510px;margin:4vh auto;padding:16px}header,.row,section,footer{display:flex;align-items:center;justify-content:space-between;gap:10px}
+header{margin:0 3px 18px;font-size:18px;font-weight:740;letter-spacing:-.6px}header span{color:#536580;font-size:12px;letter-spacing:.3px}
+article{background:white;padding:clamp(16px,5vw,26px);border:1px solid #dae2ec;border-radius:22px;box-shadow:0 12px 30px #17325508}
+h1{font-size:26px;letter-spacing:-1px;margin:0}p,small{color:#596b83;font-size:13px}p{margin:4px 0 20px}
+section{background:#f2f6fa;border-radius:14px;padding:14px;margin-bottom:16px}button{font:inherit;cursor:pointer;color:#2447ae;background:white;border:1px solid #d4deef;border-radius:11px;width:40px;height:40px;font-size:22px}
+button:disabled{opacity:.4;cursor:default}output{font-size:24px;font-weight:650}hr{border:0;border-top:1px solid #e5ebf2;margin:20px 0}
+.row{margin:10px 0;font-size:14px;flex-wrap:wrap}b{font-weight:620}.bar{background:#8872ff;height:10px;border-radius:10px;overflow:hidden;margin-top:12px}.bar div{height:100%;background:#ff2ab5}
+i{display:inline-block;width:9px;height:9px;border-radius:50%;background:#ff2ab5;margin-right:5px}i.c{background:#8872ff}
+footer{background:#e9f8f3;border-radius:12px;padding:12px;color:#136553;font-size:13px;font-weight:600;margin-top:17px;flex-wrap:wrap}
+#total{font-size:19px}details{margin-top:12px;font-size:13px;color:#526682}summary{cursor:pointer}
+</style>
+<main>
+<header>FundTokens <span>LOCAL SIMULATION</span></header>
+<article>
+<h1>Buy &amp; mint</h1>
+<p>Sample basket · Synthetic pools and test wallet</p>
+<section><button id="minus" aria-label="Decrease units">−</button><output id="units">1 unit</output><button id="plus" aria-label="Increase units">+</button></section>
+<div id="quote" hidden>
+<div class="row">Asset A <b id="a"></b></div>
+<div class="row">Asset B <b id="b"></b></div>
+<div class="row">BCH backing <b id="back"></b></div>
+<hr>
+<div class="row"><b>Swap split by BCH</b><small id="legs"></small></div>
+<div class="bar"><div id="share"></div></div>
+<div class="row"><span><i></i>Guanaco <b id="gua"></b></span><span><i class="c"></i>Cauldron <b id="cau"></b></span></div>
+<details><summary>Pool breakdown</summary><div id="routes"></div></details>
+<hr>
+<div class="row">Pool deposits <b id="pool"></b></div>
+<div class="row">Guanaco treasury <b id="treasury"></b></div>
+<div class="row">Fund backing &amp; execution <b id="other"></b></div>
+<div class="row">Network fee <b id="fee"></b></div>
+<div class="row">Wallet debit <b id="total"></b></div>
+</div>
+<footer aria-live="polite" id="status">Simulating…</footer>
+</article>
+<p>Local mock network only. Test signatures never leave the simulator. No funds are transferred.</p>
+</main>
+<script>
+const el=id=>document.getElementById(id), put=(id,v)=>el(id).textContent=v
+const money=n=> (n/1e8).toFixed(8)+' BCH'
+let count=1
+async function render(n){
+ count=n
+ el('minus').disabled=n===1
+ el('plus').disabled=n===6
+ put('units',n+(n===1?' unit':' units'))
+ el('quote').hidden=true
+ put('status','Simulating…')
+ try{
+ const response=await fetch('/simulate/'+n)
+ if(!response.ok)throw Error()
+ const r=await response.json()
+ if(n!==count)return
+ const g=+r.split.guanaco, c=+r.split.cauldron, pct=Math.round(10000*g/(g+c))
+ put('a',n*1000+' base units');put('b',n*500+' base units');put('back',money(n*10000))
+ put('legs',r.legs+' pools');put('gua',(pct/100).toFixed(2)+'%');put('cau',((10000-pct)/100).toFixed(2)+'%')
+ el('share').style.width=pct/100+'%'
+ el('routes').replaceChildren(...r.assets.map(x=>{const div=document.createElement('div');div.textContent='Asset '+x.asset+' · '+x.venue+' · '+x.units+' units';return div}))
+ put('pool',money(g+c));put('treasury',money(+r.treasury));put('fee',money(+r.feeSats))
+ put('other',money(r.debit-g-c-r.treasury-r.feeSats));put('total',money(+r.debit))
+ el('quote').hidden=false;put('status','✓ Verified in BCH VM · 1 transaction · '+r.bytes+' bytes')
+ }catch{if(count===n)put('status','Simulation failed. Try another amount.')}
+}
+el('minus').onclick=()=>render(count-1)
+el('plus').onclick=()=>render(count+1)
+render(1)
+</script>
+</html>
